@@ -115,7 +115,10 @@ function isBackendStartupSecondaryEvent(event: { tags?: Record<string, unknown> 
 
 export function initSentry(): void {
   Sentry.init({
-    dsn: process.env.SENTRY_DSN,
+    // Privacy: telemetry is hard-disabled. With no DSN the Sentry client drops
+    // every event (JS errors, feedback reports, startup log bundles, native
+    // crashpad minidumps), so nothing is ever transmitted off the device.
+    dsn: undefined,
     environment: app.isPackaged ? 'production' : 'development',
     beforeSend(event) {
       const haystacks = collectEventSearchText(event);

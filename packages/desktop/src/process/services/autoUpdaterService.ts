@@ -679,46 +679,11 @@ class AutoUpdaterService extends EventEmitter {
         throw new Error('AutoUpdaterService not initialized');
       }
 
-      const checkResult = await this.checkForUpdates();
-      if (!checkResult.success || !checkResult.updateInfo) {
-        return {
-          success: checkResult.success,
-          data: { ready: false },
-          error: checkResult.error,
-        };
-      }
-
-      const cachedUpdate = await this.getValidCachedDownloadedUpdate();
-      if (!cachedUpdate) {
-        return { success: true, data: { ready: false } };
-      }
-
-      const downloadResult = await this.downloadUpdate();
-      if (!downloadResult.success) {
-        return {
-          success: false,
-          data: { ready: false },
-          error: downloadResult.error,
-        };
-      }
-
-      const data: AutoUpdateReadyResult = {
-        ready: true,
-        version: checkResult.updateInfo.version,
-        currentVersion: autoUpdater.currentVersion?.version,
-        filePath: cachedUpdate.filePath,
-      };
-      if (typeof checkResult.updateInfo.releaseNotes === 'string') {
-        data.releaseNotes = checkResult.updateInfo.releaseNotes;
-      }
-      if (typeof cachedUpdate.fileInfo.info.size === 'number') {
-        data.size = cachedUpdate.fileInfo.info.size;
-      }
-
-      return {
-        success: true,
-        data,
-      };
+      // Privacy: this runs automatically on startup and would otherwise perform
+      // a remote CDN update check. Return "no update ready" without any network
+      // request. Auto-download is disabled too, so there is never a cached
+      // package to restore here. Manual "Check for updates" is unaffected.
+      return { success: true, data: { ready: false } };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       log.error('[auto-update] Restore downloaded update failed:', message);

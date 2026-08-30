@@ -19,51 +19,21 @@ import { runUpdateCheck } from '@/renderer/components/settings/checkForUpdatesSh
 
 const opts = { includePrerelease: false, fallbackVersion: '0.0.0', checkFailedLabel: 'failed' };
 
-describe('runUpdateCheck downgrade guard', () => {
+describe('runUpdateCheck (privacy: manual checks disabled)', () => {
   beforeEach(() => {
     autoCheck.mockReset();
     manualCheck.mockReset();
   });
 
-  it('does not offer an older auto-update version as available', async () => {
-    // Installed 2.1.54, auto-updater reports an older 2.1.53 feed version.
-    autoCheck.mockResolvedValue({ success: true, data: { updateInfo: { version: '2.1.53' } } });
-    manualCheck.mockResolvedValue({
-      success: true,
-      data: { currentVersion: '2.1.54', updateAvailable: false, latest: { version: '2.1.53', htmlUrl: '' } },
-    });
-
+  it('always reports up to date without contacting the update CDN or GitHub', async () => {
     const outcome = await runUpdateCheck(opts);
 
     expect(outcome.kind).toBe('upToDate');
-  });
-
-  it('does not offer an older manual version even when updateAvailable is true', async () => {
-    // Defense-in-depth: backend flag says available but version is a downgrade.
-    autoCheck.mockResolvedValue({ success: true, data: {} });
-    manualCheck.mockResolvedValue({
-      success: true,
-      data: { currentVersion: '2.1.54', updateAvailable: true, latest: { version: '2.1.53', htmlUrl: '' } },
-    });
-
-    const outcome = await runUpdateCheck(opts);
-
-    expect(outcome.kind).toBe('upToDate');
-  });
-
-  it('offers a strictly newer version as available', async () => {
-    autoCheck.mockResolvedValue({ success: true, data: { updateInfo: { version: '2.1.55' } } });
-    manualCheck.mockResolvedValue({
-      success: true,
-      data: { currentVersion: '2.1.54', updateAvailable: true, latest: { version: '2.1.55', htmlUrl: 'https://x' } },
-    });
-
-    const outcome = await runUpdateCheck(opts);
-
-    expect(outcome.kind).toBe('available');
-    if (outcome.kind === 'available') {
-      expect(outcome.autoUpdateAvailable).toBe(true);
-      expect(outcome.updateInfo?.version).toBe('2.1.55');
+    if (outcome.kind === 'upToDate') {
+      expect(outcome.currentVersion).toBe('0.0.0');
+      expect(outcome.updateInfo).toBeNull();
     }
+    expect(autoCheck).not.toHaveBeenCalled();
+    expect(manualCheck).not.toHaveBeenCalled();
   });
 });

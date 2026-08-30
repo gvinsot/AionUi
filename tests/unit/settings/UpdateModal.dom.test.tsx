@@ -7,7 +7,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { AutoUpdateStatus, UpdateDownloadProgressEvent, UpdateDownloadRequest } from '@/common/update/updateTypes';
 
 const mocks = vi.hoisted(() => ({
@@ -124,28 +123,28 @@ describe('UpdateModal manual install fallback', () => {
     vi.unstubAllGlobals();
   });
 
-  it('keeps fast manual download completion matched to the caller-provided download id', async () => {
-    const user = userEvent.setup();
+  it('does not surface a manual update or contact the update service when opened (privacy)', async () => {
     render(<UpdateModal />);
+
+    // Restore runs on mount; use it as a settle point.
+    await waitFor(() => {
+      expect(mocks.autoUpdateRestoreDownloadedMock).toHaveBeenCalled();
+    });
 
     act(() => {
       window.dispatchEvent(new Event('aionui-open-update-modal'));
     });
 
-    const downloadAndInstall = await screen.findByText('update.downloadButton');
-    await user.click(downloadAndInstall);
-
-    await waitFor(() => {
-      expect(screen.getByText('update.restartNow')).toBeInTheDocument();
+    await act(async () => {
+      await Promise.resolve();
     });
 
-    expect(mocks.updateDownloadMock).toHaveBeenCalledWith({
-      downloadId: expect.any(String),
-      url: 'https://static.aionui.com/releases/2.1.14/AionUi-2.1.14-mac-arm64.dmg',
-      fallbackUrl: 'https://github.com/iOfficeAI/AionUi/releases/download/v2.1.14/AionUi-2.1.14-mac-arm64.dmg',
-      file_name: 'AionUi-2.1.14-mac-arm64.dmg',
-    });
-    expect(screen.queryByText('update.manualInstall')).not.toBeInTheDocument();
+    // Manual "Check for updates" is disabled: opening surfaces no download
+    // button and never invokes the CDN or GitHub update-check IPC.
+    expect(screen.queryByText('update.downloadButton')).not.toBeInTheDocument();
+    expect(mocks.updateDownloadMock).not.toHaveBeenCalled();
+    expect(mocks.autoUpdateCheckMock).not.toHaveBeenCalled();
+    expect(mocks.updateCheckMock).not.toHaveBeenCalled();
   });
 
   it('loads release notes when auto-update status opens the modal', async () => {

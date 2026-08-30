@@ -333,48 +333,18 @@ describe('AutoUpdaterService', () => {
     await expect(download).resolves.toEqual({ success: true });
   });
 
-  it('restores a completed cached auto-update when the downloaded package validates', async () => {
-    const updateInfo = {
-      version: '2.1.14',
-      files: [{ url: 'AionUi-2.1.14-mac.zip', sha512: 'sha512-value' }],
-      path: 'AionUi-2.1.14-mac.zip',
-      sha512: 'sha512-value',
-      releaseDate: '2026-06-08T00:00:00.000Z',
-    };
-    const fileInfo = {
-      url: new URL('https://static.aionui.com/releases/2.1.14/AionUi-2.1.14-mac.zip'),
-      info: { url: 'AionUi-2.1.14-mac.zip', sha512: 'sha512-value' },
-    };
-    const cachedUpdatePath = path.join('/cache/pending', 'AionUi-2.1.14-mac.zip');
-    const validateDownloadedPath = vi.fn().mockResolvedValue(cachedUpdatePath);
-
-    autoUpdaterMock.checkForUpdates.mockImplementation(async () => {
-      (autoUpdaterMock as { updateInfoAndProvider?: unknown }).updateInfoAndProvider = {
-        info: updateInfo,
-        provider: { resolveFiles: vi.fn(() => [fileInfo]) },
-      };
-      return { isUpdateAvailable: true, updateInfo };
-    });
-    autoUpdaterMock.getOrCreateDownloadHelper.mockResolvedValue({
-      cacheDirForPendingUpdate: '/cache/pending',
-      validateDownloadedPath,
-    });
-    autoUpdaterMock.downloadUpdate.mockResolvedValue(undefined);
-
+  it('does not perform a startup update check and reports no cached update (privacy)', async () => {
     const { autoUpdaterService } = await import('@/process/services/autoUpdaterService');
     autoUpdaterService.initialize();
 
+    // Startup restore is hard-disabled for privacy: it must resolve to
+    // "no update ready" without any remote CDN check or download.
     await expect(autoUpdaterService.restoreDownloadedUpdateIfAvailable()).resolves.toEqual({
       success: true,
-      data: {
-        ready: true,
-        version: '2.1.14',
-        currentVersion: '2.1.13',
-        filePath: cachedUpdatePath,
-      },
+      data: { ready: false },
     });
-    expect(validateDownloadedPath).toHaveBeenCalledWith(cachedUpdatePath, updateInfo, fileInfo, expect.anything());
-    expect(autoUpdaterMock.downloadUpdate).toHaveBeenCalledTimes(1);
+    expect(autoUpdaterMock.checkForUpdates).not.toHaveBeenCalled();
+    expect(autoUpdaterMock.downloadUpdate).not.toHaveBeenCalled();
   });
 
   it('does not restore a cached auto-update when the downloaded package is missing or invalid', async () => {

@@ -586,15 +586,27 @@ describe('UpdateNotificationCard', () => {
   });
 
   it('does not render a close button in the error state', async () => {
-    mocks.updateCheckMock.mockRejectedValue(new Error('network failed'));
     render(<UpdateNotificationCard />);
 
     await waitFor(() => {
-      expect(mocks.updateOpenHandler).toBeTruthy();
+      expect(mocks.autoStatusHandler).toBeTruthy();
     });
 
+    // Manual checks are disabled, so the error state is reached via an
+    // auto-update download error. It must not offer a close button.
     await act(async () => {
-      mocks.updateOpenHandler?.({ source: 'menu' });
+      mocks.autoStatusHandler?.({
+        status: 'available',
+        version: '2.1.14',
+        currentVersion: '2.1.13',
+        releaseNotes: 'auto notes',
+      });
+    });
+
+    fireEvent.click(await screen.findByText('update.downloadButton'));
+
+    await act(async () => {
+      mocks.autoStatusHandler?.({ status: 'error', error: 'network failed' });
     });
 
     expect(await screen.findByText('network failed')).toBeInTheDocument();
@@ -644,8 +656,11 @@ describe('UpdateNotificationCard', () => {
     });
 
     fireEvent.click(screen.getByText('update.installerLastFailure.retryUpdate'));
-    await waitFor(() => {
-      expect(mocks.autoUpdateCheckMock).toHaveBeenCalled();
+    // Manual update checks are disabled: retry no longer contacts the update service.
+    await act(async () => {
+      await Promise.resolve();
     });
+    expect(mocks.autoUpdateCheckMock).not.toHaveBeenCalled();
+    expect(mocks.updateCheckMock).not.toHaveBeenCalled();
   });
 });

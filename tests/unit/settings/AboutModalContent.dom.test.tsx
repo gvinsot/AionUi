@@ -138,7 +138,9 @@ describe('AboutModalContent update ready state', () => {
     expect(await screen.findByRole('button', { name: '2.1.14 已就绪, 立即安装' })).not.toBeDisabled();
   });
 
-  it('reveals the notification card only when an update is available, with no toast', async () => {
+  it('never reveals the update card or contacts the network on manual check (privacy)', async () => {
+    // Even if the backend would report an update, manual checks are hard-disabled:
+    // no IPC check runs and the up-to-date toast is shown instead of the card.
     mocks.updateCheckMock.mockResolvedValue({
       success: true,
       data: {
@@ -163,12 +165,11 @@ describe('AboutModalContent update ready state', () => {
     fireEvent.click(screen.getByRole('button', { name: 'settings.checkForUpdates' }));
 
     await waitFor(() => {
-      expect(availableListener).toHaveBeenCalledTimes(1);
+      expect(mocks.messageInfoMock).toHaveBeenCalledWith('update.alreadyLatest');
     });
-    const detail = (availableListener.mock.calls[0][0] as CustomEvent).detail;
-    expect(detail.kind).toBe('available');
-    expect(detail.updateInfo.version).toBe('2.1.14');
-    expect(mocks.messageInfoMock).not.toHaveBeenCalled();
+    expect(availableListener).not.toHaveBeenCalled();
+    expect(mocks.autoUpdateCheckMock).not.toHaveBeenCalled();
+    expect(mocks.updateCheckMock).not.toHaveBeenCalled();
 
     window.removeEventListener('aionui-update-available', availableListener);
   });

@@ -1,8 +1,8 @@
-FROM node:20-slim AS builder
+FROM node:22.23.4-slim AS builder
 WORKDIR /app
 
 # Install bun
-RUN npm install -g bun
+RUN npm install -g bun@1.4.4
 
 # Install all dependencies (including devDeps for build)
 COPY package.json bun.lock ./
@@ -17,7 +17,7 @@ RUN bun run build:renderer:web
 RUN node scripts/build-server.mjs
 
 # ---- Runtime image ----
-FROM oven/bun:latest AS runtime
+FROM oven/bun:1.4.4 AS runtime
 WORKDIR /app
 
 # officecli (the Office preview component, auto-installed at runtime by the

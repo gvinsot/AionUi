@@ -646,7 +646,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
   const renderReadonlySkillCard = (skill: SkillInfo, variant: 'official' | 'extension' | 'auto', testId?: string) => {
     const isAuto = variant === 'auto';
     const isExtension = variant === 'extension';
-    const accent = isAuto ? 'success' : 'primary';
+    const accentBackground = isAuto ? 'bg-[rgba(var(--success-6),0.08)]' : 'bg-[rgba(var(--primary-6),0.08)]';
     return (
       <div
         key={skill.name}
@@ -659,9 +659,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
       >
         <div className='shrink-0 flex items-start sm:mt-2px'>
           {isExtension || isAuto ? (
-            <div
-              className={`w-40px h-40px rd-10px bg-[rgba(var(--${accent}-6),0.08)] flex items-center justify-center shadow-sm`}
-            >
+            <div className={`w-40px h-40px rd-10px ${accentBackground} flex items-center justify-center shadow-sm`}>
               {isExtension ? (
                 <Puzzle theme='filled' size={20} fill='rgb(var(--primary-6))' />
               ) : (

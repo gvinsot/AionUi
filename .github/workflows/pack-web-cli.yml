@@ -43,7 +43,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26.15.0'
 
       - name: Setup bun
         uses: oven-sh/setup-bun@v2
@@ -99,7 +99,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26.15.0'
 
       - name: Setup bun
         uses: oven-sh/setup-bun@v2
@@ -154,7 +154,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26.15.0'
 
       - name: Get version from package.json
         id: version
@@ -181,7 +181,7 @@ jobs:
     needs: pack-web-cli
     if: ${{ always() && needs.pack-web-cli.result == 'success' }}
     container:
-      image: debian:bookworm-slim
+      image: node:26.15.0-bookworm-slim
 
     steps:
       - name: Checkout code
@@ -190,7 +190,7 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y curl tar gzip nodejs
+          apt-get install -y curl tar gzip
 
       - name: Download linux-x86_64 tarball
         uses: actions/download-artifact@v7
@@ -211,7 +211,7 @@ jobs:
     needs: [pack-web-cli, prepare-install-script]
     if: ${{ always() && needs.pack-web-cli.result == 'success' && needs.prepare-install-script.result == 'success' }}
     container:
-      image: debian:bookworm-slim
+      image: node:26.15.0-bookworm-slim
 
     steps:
       - name: Checkout code
@@ -220,7 +220,7 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y curl tar gzip nodejs coreutils
+          apt-get install -y curl tar gzip coreutils
 
       - name: Resolve version
         id: version

@@ -1,20 +1,14 @@
-FROM node:22.23.4-slim AS builder
+FROM node:26.15.0-slim AS builder
 WORKDIR /app
 
 # Install bun
 RUN npm install -g bun@1.4.4
 
-# Install all dependencies (including devDeps for build)
-COPY package.json bun.lock ./
-COPY patches/ ./patches/
-RUN bun install --ignore-scripts
-
-# Copy source
+# Bun needs the workspace manifests when resolving the frozen lockfile.
 COPY . .
-
-# Build renderer (no Electron needed) and server bundle
-RUN bun run build:renderer:web
-RUN node scripts/build-server.mjs
+RUN bun install --frozen-lockfile --ignore-scripts
+RUN bunx electron-vite build --config packages/desktop/electron.vite.config.ts
+RUN node scripts/pack-web-cli.js
 
 # ---- Runtime image ----
 FROM oven/bun:1.4.4 AS runtime
@@ -28,20 +22,14 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libicu-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy only build artifacts and production deps
-COPY --from=builder /app/dist-server ./dist-server
-COPY --from=builder /app/out/renderer ./out/renderer
-COPY package.json bun.lock ./
-COPY patches/ ./patches/
-RUN bun install --production --ignore-scripts
+COPY --from=builder /app/dist-web-cli/staging/aionui-web/ ./
 
 ENV PORT=3000
 ENV NODE_ENV=production
 ENV ALLOW_REMOTE=true
 ENV DATA_DIR=/data
 
-# SQLite data volume — mount with: -v $(pwd)/data:/data
 VOLUME ["/data"]
 EXPOSE 3000
 
-CMD ["bun", "dist-server/server.mjs"]
+CMD ["sh", "-c", "export AIONUI_ALLOW_REMOTE=$ALLOW_REMOTE AIONUI_DATA_DIR=$DATA_DIR; exec ./aionui-web start"]
